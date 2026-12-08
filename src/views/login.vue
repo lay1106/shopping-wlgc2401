@@ -37,8 +37,7 @@
         },
         methods: {
             goLogin(){
-                console.log('username',util.trim(this.username))
-                if(!util.trim(this.username) || !util.trim(this.username) ){
+                if(!util.trim(this.username) || !util.trim(this.password)){
                     window.alert('账号或密码不能为空');
                     return;
                 }
@@ -46,36 +45,54 @@
                     window.alert('密码不一致，请重新输入');
                     this.password = '';
                     this.confirmPassword = '';
-                }else{
-                    window.localStorage.setItem('username', this.username);
-                    window.localStorage.setItem('password', this.password);
-                    this.register = false;
-                    window.localStorage.setItem('loginStatus', 'login');
-                    this.$store.commit('getUser', this.username);
-                    window.alert('注册成功，确定进入网站首页');
-                    window.location.href = '/list';
+                    return;
                 }
+                //注册：账号密码提交后端，保存到 SQLite 数据库
+                fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: this.username, password: this.password })
+                }).then(res => res.json()).then(data => {
+                    if(!data.ok){
+                        window.alert(data.message || '注册失败');
+                        return;
+                    }
+                    this.register = false;
+                    this.login = true;
+                    window.alert('注册成功，请登录');
+                }).catch(() => {
+                    window.alert('注册服务不可用，请确认后端服务已启动');
+                });
             },
             changeLogin(b1, b2){
                 this.login = b1;
                 this.register = b2;
             },
             goHome(){
-                let username = window.localStorage.getItem('username');
-                let password = window.localStorage.getItem('password');
-                if(!util.trim(this.username) || !util.trim(this.username) ){
+                if(!util.trim(this.username) || !util.trim(this.password)){
                     window.alert('账号或密码不能为空');
                     return;
                 }
-                if(username === this.username && password === this.password){
+                //登录：请求后端到数据库校验账号密码
+                fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: this.username, password: this.password })
+                }).then(res => res.json()).then(data => {
+                    if(!data.ok){
+                        window.alert(data.message || '账号或密码错误');
+                        return;
+                    }
                     this.login = false;
+                    //只保存登录态与用户名，密码不再存浏览器
                     window.localStorage.setItem('loginStatus', 'login');
+                    window.localStorage.setItem('username', this.username);
                     this.$store.commit('getUser', this.username);
                     window.alert('登陆成功，确定进入网站首页');
                     window.location.href = '/list';
-                }else{
-                    window.alert('账号或密码错误');
-                }
+                }).catch(() => {
+                    window.alert('登录服务不可用，请确认后端服务已启动');
+                });
             },
         },
         created(){

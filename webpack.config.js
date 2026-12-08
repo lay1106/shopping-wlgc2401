@@ -1,4 +1,5 @@
 const path = require('path');
+const HtmlWebpackPlugin = require('html-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const { VueLoaderPlugin } = require('vue-loader');
 
@@ -43,12 +44,21 @@ const config = {
     },
     plugins: [
         new MiniCssExtractPlugin('main.css'),
-        new VueLoaderPlugin()
+        new VueLoaderPlugin(),
+        new HtmlWebpackPlugin({
+            filename: 'index.html',
+            template: 'index.ejs',
+            inject: false
+        })
     ],
     // 👇 关键配置：针对 webpack-dev-server 3.x 关闭 Host 检查
     devServer: {
         disableHostCheck: true,// 允许任何域名访问
         historyApiFallback: true,
+        proxy: {
+            // 账号注册/登录接口转发到本地用户数据库服务
+            '/api': 'http://localhost:3000'
+        }
         // 如果本地有接口跨域问题，可以在这里配置 proxy
     }
 };

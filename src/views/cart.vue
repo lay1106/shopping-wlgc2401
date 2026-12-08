@@ -43,6 +43,32 @@
             <span class="cart-control-promotion"
                   @click="handleCheckCode">验证</span>
         </div>
+        <!-- 收货地址：结算前必须选择 -->
+        <div class="cart-address" v-show="cartList.length">
+            <div class="cart-address-title">收货地址</div>
+            <div class="cart-address-list">
+                <div class="cart-address-item"
+                     v-for="item in addressList"
+                     :key="item.id"
+                     :class="{active: item.id === selectedAddressId}"
+                     @click="selectedAddressId = item.id">
+                    <div>{{item.name}}　{{item.phone}}</div>
+                    <div class="cart-address-detail">{{item.address}}</div>
+                    <span class="cart-address-delete"
+                          @click.stop="handleDeleteAddress(item.id)">删除</span>
+                </div>
+                <div class="cart-address-item cart-address-add"
+                     @click="showAddressForm = !showAddressForm">
+                    + 新增地址
+                </div>
+            </div>
+            <div class="cart-address-form" v-if="showAddressForm">
+                <input type="text" v-model="addrForm.name" placeholder="收货人姓名">
+                <input type="text" v-model="addrForm.phone" placeholder="联系电话">
+                <input type="text" v-model="addrForm.address" placeholder="详细地址">
+                <span class="cart-control-promotion" @click="handleSaveAddress">保存</span>
+            </div>
+        </div>
         <div class="cart-footer" v-show="cartList.length">
             <div class="cart-footer-desc">
                 共计 <span>{{countAll}}</span>
@@ -70,7 +96,12 @@
             return {
                 promotion: 0,
                 promotionCode: '',
-                productList: product_data
+                productList: product_data,
+                //收货地址相关
+                addressList: [],
+                selectedAddressId: null,
+                showAddressForm: false,
+                addrForm: { name: '', phone: '', address: '' }
             }
         },
         computed: {
@@ -101,14 +132,92 @@
                     cost += this.productDictList[item.id].cost * item.count;
                 });
                 return cost;
+            },
+            //当前用户名
+            username(){
+                return this.$store.state.username;
+            },
+            //当前选中的收货地址
+            selectedAddress(){
+                return this.addressList.find(item => item.id === this.selectedAddressId) || null;
             }
         },
+        created(){
+            //进入购物车页时加载当前用户的收货地址
+            this.loadAddresses();
+        },
         methods: {
-            //通知Vuex,完成下单
+            //提交订单：携带收货地址，订单写入数据库
             handleOrder(){
-                this.$store.dispatch('buy').then(() => {
-                    window.alert('购买成功');
-                })
+                if(!this.selectedAddress){
+                    window.alert('请先选择收货地址');
+                    return;
+                }
+                const order = {
+                    username: this.username,
+                    items: this.cartList.map(item => ({ id: item.id, count: item.count })),
+                    totalCount: this.countAll,
+                    productAmount: this.costAll,
+                    promotion: this.promotion,
+                    payAmount: this.costAll - this.promotion,
+                    receiver: this.selectedAddress.name,
+                    phone: this.selectedAddress.phone,
+                    address: this.selectedAddress.address
+                };
+                fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(order)
+                }).then(res => res.json()).then(data => {
+                    if(!data.ok){
+                        window.alert(data.message || '下单失败');
+                        return;
+                    }
+                    this.$store.commit('emptyCart');
+                    this.promotion = 0;
+                    this.promotionCode = '';
+                    window.alert('下单成功，订单编号：' + data.orderId);
+                }).catch(() => {
+                    window.alert('下单服务不可用，请确认后端服务已启动');
+                });
+            },
+            //加载当前用户的收货地址
+            loadAddresses(){
+                if(!this.username) return;
+                fetch('/api/addresses?username=' + encodeURIComponent(this.username))
+                    .then(res => res.json())
+                    .then(data => {
+                        this.addressList = data.list || [];
+                        if(this.selectedAddressId &&
+                           !this.addressList.some(item => item.id === this.selectedAddressId)){
+                            this.selectedAddressId = null;
+                        }
+                    });
+            },
+            //保存新地址到数据库
+            handleSaveAddress(){
+                if(!this.addrForm.name || !this.addrForm.phone || !this.addrForm.address){
+                    window.alert('收货人、电话、详细地址不能为空');
+                    return;
+                }
+                fetch('/api/addresses', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Object.assign({ username: this.username }, this.addrForm))
+                }).then(res => res.json()).then(data => {
+                    if(!data.ok){
+                        window.alert(data.message || '保存失败');
+                        return;
+                    }
+                    this.addrForm = { name: '', phone: '', address: '' };
+                    this.showAddressForm = false;
+                    this.loadAddresses();
+                });
+            },
+            //删除地址
+            handleDeleteAddress(id){
+                fetch('/api/addresses/' + id, { method: 'DELETE' })
+                    .then(() => this.loadAddresses());
             },
             //验证优惠码，使用ccylovehs代替优惠券字符串
             handleCheckCode(){
@@ -246,5 +355,63 @@
     .cart-footer-desc span{
         color: #f2352e;
         font-size: 20px;
+    }
+    .cart-address{
+        padding: 16px 32px;
+        border-top: 1px solid #dddee1;
+    }
+    .cart-address-title{
+        font-size: 14px;
+        margin-bottom: 12px;
+    }
+    .cart-address-list{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .cart-address-item{
+        position: relative;
+        width: 220px;
+        padding: 10px 12px;
+        font-size: 13px;
+        border: 1px solid #dddee1;
+        border-radius: 6px;
+        cursor: pointer;
+        line-height: 20px;
+    }
+    .cart-address-item.active{
+        border-color: #2d8cf0;
+        box-shadow: 0 0 0 1px #2d8cf0 inset;
+    }
+    .cart-address-detail{
+        color: #8086a0;
+        margin-top: 4px;
+    }
+    .cart-address-delete{
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        color: #c5c8ce;
+        font-size: 12px;
+    }
+    .cart-address-delete:hover{
+        color: #f2352e;
+    }
+    .cart-address-add{
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #2d8cf0;
+        border-style: dashed;
+    }
+    .cart-address-form{
+        margin-top: 12px;
+    }
+    .cart-address-form input{
+        width: 200px;
+        margin-right: 8px;
+        padding: 6px 8px;
+        border: 1px solid #dddee1;
+        border-radius: 4px;
     }
 </style>
