@@ -12,6 +12,12 @@
                     </router-link>
                 </div>
                 <div class="header-menu">
+                    <router-link to="/orders"
+                                 class="header-menu-cart">
+                        我的订单
+                    </router-link>
+                </div>
+                <div class="header-menu">
                         {{user}}
                 </div>
                 <div class="header-menu">

@@ -13,6 +13,24 @@
         </div>
         <div class="product-desc">
             <h2>产品介绍</h2>
+            <p class="product-desc-text">{{ product.desc }}</p>
+            <ul class="product-specs" v-if="product.specs">
+                <li v-for="(spec, index) in product.specs" :key="index">{{ spec }}</li>
+            </ul>
+            <!-- 规格参数表 -->
+            <div class="product-params" v-if="product.params">
+                <h3 class="product-params-title">规格参数</h3>
+                <div class="product-params-table">
+                    <table>
+                        <tbody>
+                            <tr v-for="(row, index) in product.params" :key="index">
+                                <th>{{ row.k }}</th>
+                                <td>{{ row.v }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
             <img :src="product.imageDetail">
         </div>
     </div>
@@ -92,6 +110,82 @@
         border: 1px solid #dddee1;
         border-radius: 10px;
         text-align: center;
+    }
+    .product-desc h2{
+        font-size: 20px;
+        font-weight: 600;
+        color: #1f2a37;
+    }
+    /* 文字简介 */
+    .product-desc-text{
+        max-width: 760px;
+        margin: 18px auto 0;
+        font-size: 14px;
+        line-height: 2;
+        color: #5c6b77;
+        text-align: left;
+    }
+    /* 卖点标签 */
+    .product-specs{
+        max-width: 760px;
+        margin: 22px auto 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .product-specs li{
+        margin: 6px;
+        padding: 7px 14px;
+        font-size: 13px;
+        color: #2d8cf0;
+        background: rgba(45,140,240,.07);
+        border: 1px solid rgba(45,140,240,.16);
+        border-radius: 20px;
+    }
+    /* 规格参数表 */
+    .product-params{
+        max-width: 760px;
+        margin: 32px auto 0;
+        text-align: left;
+    }
+    .product-params-title{
+        margin-bottom: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #1f2a37;
+    }
+    .product-params-table{
+        border: 1px solid #eceff3;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .product-params-table table{
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+    .product-params-table th{
+        width: 132px;
+        padding: 11px 16px;
+        font-weight: 400;
+        text-align: left;
+        white-space: nowrap;
+        color: #7a8794;
+        background: #f7f9fc;
+        border-bottom: 1px solid #eceff3;
+        border-right: 1px solid #eceff3;
+    }
+    .product-params-table td{
+        padding: 11px 16px;
+        color: #3c4854;
+        line-height: 1.7;
+        border-bottom: 1px solid #eceff3;
+    }
+    .product-params-table tr:last-child th,
+    .product-params-table tr:last-child td{
+        border-bottom: none;
     }
     .product-desc img{
         display: block;

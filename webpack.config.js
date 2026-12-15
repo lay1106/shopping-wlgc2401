@@ -49,7 +49,13 @@ const config = {
     devServer: {
         disableHostCheck: true,// 允许任何域名访问
         historyApiFallback: true,
-        // 如果本地有接口跨域问题，可以在这里配置 proxy
+        // 开发模式下接口转发到本地后端（先 PORT=3000 node server.js）
+        proxy: {
+            '/api': {
+                target: 'http://localhost:3000',
+                changeOrigin: true
+            }
+        }
     }
 };
 

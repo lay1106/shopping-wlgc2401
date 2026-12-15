@@ -9,7 +9,9 @@ webpackBaseConfig.plugins = [];
 
 module.exports = merge(webpackBaseConfig,{
     output:{
-        publicPath:'/dist/',
+        // serve -s dist 是以 dist 为站点根目录，所以必须用 '/'，
+        // 否则 js/css/图片会变成 /dist/xxx 而 404
+        publicPath:'/',
         filename:'[name].[hash].js'
     },
     plugins:[
@@ -22,7 +24,7 @@ module.exports = merge(webpackBaseConfig,{
             }
         }),
         new HtmlWebpackPlugin({
-            filename:'./index_prod.html',
+            filename:'index.html',
             template:'./index.ejs',
             inject:false
         }),

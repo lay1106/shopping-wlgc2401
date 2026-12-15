@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node --disable-warning=ExperimentalWarning server.js",
     "dev": "webpack-dev-server --mode development --history-api-fallback --open --config webpack.config.js --disable-host-check",
     "build": "webpack --progress --mode production --hide-modules --config webpack.prod.config.js"
   },

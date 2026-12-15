@@ -22,6 +22,13 @@ const routers = [
         component: (resolve) => require(['./views/cart.vue'], resolve)
     },
     {
+        path: '/orders',
+        meta: {
+            title: '我的订单'
+        },
+        component: (resolve) => require(['./views/orders.vue'], resolve)
+    },
+    {
         path: '/login/:loginStatus',
         meta: {
             title: '登录注册'
