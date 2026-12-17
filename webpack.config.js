@@ -54,6 +54,11 @@ const config = {
             '/api': {
                 target: 'http://localhost:3000',
                 changeOrigin: true
+            },
+            // 商品图片由后端 /images 提供（商品数据已搬到服务端）
+            '/images': {
+                target: 'http://localhost:3000',
+                changeOrigin: true
             }
         }
     }
